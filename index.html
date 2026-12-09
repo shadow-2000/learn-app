@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+	<meta name="theme-color" content="#0f1115">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<meta name="apple-mobile-web-app-title" content="Lern-App">
+	<link rel="manifest" href="manifest.webmanifest">
+	<title>Lern-App</title>
+	<style>
+		:root {
+			--bg: #0f1115;
+			--surface: #1a1d24;
+			--surface-2: #232833;
+			--surface-3: #2c323f;
+			--primary: #7c9cff;
+			--primary-strong: #5b7cfa;
+			--on-primary: #0b1020;
+			--text: #e8ecf4;
+			--text-dim: #9aa3b2;
+			--correct: #2ecc71;
+			--correct-bg: rgba(46, 204, 113, .15);
+			--wrong: #ff5d6c;
+			--wrong-bg: rgba(255, 93, 108, .15);
+			--border: #333a48;
+			--radius: 18px;
+			--shadow: 0 8px 28px rgba(0, 0, 0, .45);
+			--safe-top: env(safe-area-inset-top, 0px);
+			--safe-bottom: env(safe-area-inset-bottom, 0px);
+		}
+
+		* {
+			box-sizing: border-box;
+			-webkit-tap-highlight-color: transparent;
+		}
+
+		html,
+		body {
+			margin: 0;
+			padding: 0;
+			height: 100%;
+		}
+
+		body {
+			background: radial-gradient(1200px 600px at 50% -10%, #1b2230 0%, var(--bg) 60%);
+			color: var(--text);
+			font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+			display: flex;
+			justify-content: center;
+			min-height: 100vh;
+			padding-top: var(--safe-top);
+		}
+
+		.app {
+			width: 100%;
+			max-width: 520px;
+			display: flex;
+			flex-direction: column;
+			padding: 14px 16px calc(28px + var(--safe-bottom));
+			gap: 16px;
+		}
+
+		.topbar {
+			display: grid;
+			grid-template-columns: 44px 1fr 44px;
+			align-items: center;
+			padding: 6px 4px;
+			gap: 8px;
+			position: relative;
+		}
+
+		.icon-btn {
+			width: 44px;
+			height: 44px;
+			border-radius: 14px;
+			background: var(--surface-2);
+			border: 1px solid var(--border);
+			color: var(--text);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 20px;
+			cursor: pointer;
+			transition: background .15s, transform .1s;
+		}
+
+		.icon-btn:active {
+			transform: scale(.94);
+			background: var(--surface-3);
+		}
+
+		.menu {
+			position: absolute;
+			top: 56px;
+			left: 0;
+			background: var(--surface);
+			border: 1px solid var(--border);
+			border-radius: 14px;
+			box-shadow: var(--shadow);
+			padding: 6px;
+			min-width: 240px;
+			display: none;
+			flex-direction: column;
+			gap: 2px;
+			z-index: 60;
+		}
+
+		.menu.open {
+			display: flex;
+		}
+
+		.menu button {
+			background: transparent;
+			border: none;
+			color: var(--text);
+			text-align: left;
+			padding: 12px 14px;
+			border-radius: 10px;
+			font-size: 14.5px;
+			cursor: pointer;
+			display: flex;
+			gap: 10px;
+			align-items: center;
+		}
+
+		.menu button:hover {
+			background: var(--surface-2);
+		}
+
+		.menu button:disabled {
+			opacity: .4;
+			cursor: not-allowed;
+		}
+
+		.menu .danger {
+			color: var(--wrong);
+		}
+
+		.accuracy-wrap {
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			gap: 14px;
+		}
+
+		.accuracy {
+			position: relative;
+			width: 58px;
+			height: 58px;
+			border-radius: 50%;
+			display: grid;
+			place-items: center;
+			background: conic-gradient(var(--primary) calc(var(--pct)*1%), var(--surface-3) 0);
+			transition: background .4s ease;
+			flex: 0 0 auto;
+		}
+
+		.accuracy::before {
+			content: "";
+			position: absolute;
+			inset: 6px;
+			border-radius: 50%;
+			background: var(--surface);
+		}
+
+		.accuracy span {
+			position: relative;
+			z-index: 1;
+			font-size: 15px;
+			font-weight: 700;
+		}
+
+		.accuracy-meta {
+			display: flex;
+			flex-direction: column;
+			line-height: 1.2;
+		}
+
+		.accuracy-meta .label {
+			font-size: 11px;
+			color: var(--text-dim);
+			text-transform: uppercase;
+			letter-spacing: .5px;
+		}
+
+		.accuracy-meta .count {
+			font-size: 15px;
+			font-weight: 700;
+			color: var(--text);
+		}
+
+		.progress-row {
+			display: flex;
+			justify-content: space-between;
+			font-size: 12px;
+			color: var(--text-dim);
+			padding: 0 6px;
+		}
+
+		.card {
+			background: linear-gradient(180deg, var(--surface) 0%, #161a21 100%);
+			border: 1px solid var(--border);
+			border-radius: var(--radius);
+			padding: 22px 20px;
+			box-shadow: var(--shadow);
+		}
+
+		.badge {
+			display: inline-block;
+			font-size: 11px;
+			letter-spacing: .4px;
+			text-transform: uppercase;
+			color: var(--primary);
+			background: rgba(124, 156, 255, .12);
+			border: 1px solid rgba(124, 156, 255, .3);
+			padding: 4px 10px;
+			border-radius: 999px;
+			margin-bottom: 14px;
+		}
+
+		.qtext {
+			font-size: 19px;
+			line-height: 1.5;
+			font-weight: 600;
+			margin: 0 0 20px;
+		}
+
+		.answers {
+			display: flex;
+			flex-direction: column;
+			gap: 10px;
+		}
+
+		.answer {
+			text-align: left;
+			background: var(--surface-2);
+			border: 1.5px solid var(--border);
+			color: var(--text);
+			padding: 15px 16px;
+			border-radius: 14px;
+			font-size: 15.5px;
+			line-height: 1.4;
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			transition: border-color .15s, background .15s, transform .1s;
+		}
+
+		.answer:active {
+			transform: scale(.985);
+		}
+
+		.answer .marker {
+			width: 22px;
+			height: 22px;
+			border-radius: 7px;
+			border: 1.5px solid var(--text-dim);
+			display: grid;
+			place-items: center;
+			font-size: 13px;
+			flex: 0 0 auto;
+			color: transparent;
+		}
+
+		.answer.single .marker {
+			border-radius: 50%;
+		}
+
+		.answer:hover:not(.disabled) {
+			border-color: var(--primary);
+		}
+
+		.answer.selected {
+			border-color: var(--primary);
+			background: rgba(124, 156, 255, .1);
+		}
+
+		.answer.selected .marker {
+			background: var(--primary);
+			border-color: var(--primary);
+			color: var(--on-primary);
+		}
+
+		.answer.correct {
+			border-color: var(--correct);
+			background: var(--correct-bg);
+		}
+
+		.answer.correct .marker {
+			background: var(--correct);
+			border-color: var(--correct);
+			color: #04220f;
+		}
+
+		.answer.wrong {
+			border-color: var(--wrong);
+			background: var(--wrong-bg);
+		}
+
+		.answer.wrong .marker {
+			background: var(--wrong);
+			border-color: var(--wrong);
+			color: #2a0407;
+		}
+
+		.answer.disabled {
+			cursor: default;
+		}
+
+		.actions {
+			display: flex;
+			gap: 10px;
+			margin-top: 18px;
+		}
+
+		.btn {
+			flex: 1;
+			padding: 15px;
+			border-radius: 14px;
+			border: none;
+			font-size: 16px;
+			font-weight: 700;
+			cursor: pointer;
+			transition: transform .1s, opacity .15s;
+		}
+
+		.btn:active {
+			transform: scale(.98);
+		}
+
+		.btn.primary {
+			background: var(--primary-strong);
+			color: #fff;
+		}
+
+		.btn.primary:disabled {
+			opacity: .4;
+			cursor: not-allowed;
+		}
+
+		.btn.next {
+			background: var(--primary-strong);
+			color: #fff;
+		}
+
+		.btn.next.hidden {
+			display: none;
+		}
+
+		.feedback {
+			margin-top: 14px;
+			font-size: 14px;
+			font-weight: 600;
+			display: none;
+			align-items: center;
+			gap: 8px;
+		}
+
+		.feedback.show {
+			display: flex;
+		}
+
+		.feedback.ok {
+			color: var(--correct);
+		}
+
+		.feedback.nope {
+			color: var(--wrong);
+		}
+
+		.empty {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			text-align: center;
+			gap: 14px;
+			padding: 40px 20px;
+		}
+
+		.empty .icon {
+			width: 64px;
+			height: 64px;
+			border-radius: 20px;
+			background: var(--surface-2);
+			border: 1px solid var(--border);
+			display: grid;
+			place-items: center;
+			font-size: 28px;
+		}
+
+		.empty h2 {
+			margin: 0;
+			font-size: 18px;
+		}
+
+		.empty p {
+			margin: 0;
+			color: var(--text-dim);
+			font-size: 14px;
+			line-height: 1.5;
+		}
+
+		.calc-overlay {
+			position: fixed;
+			inset: 0;
+			background: rgba(5, 8, 14, .6);
+			backdrop-filter: blur(3px);
+			display: none;
+			align-items: flex-end;
+			justify-content: center;
+			z-index: 50;
+		}
+
+		.calc-overlay.open {
+			display: flex;
+		}
+
+		.calc {
+			width: 100%;
+			max-width: 520px;
+			background: var(--surface);
+			border-top-left-radius: 22px;
+			border-top-right-radius: 22px;
+			padding: 18px 18px calc(26px + var(--safe-bottom));
+			box-shadow: 0 -10px 40px rgba(0, 0, 0, .5);
+		}
+
+		.calc-head {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			margin-bottom: 10px;
+		}
+
+		.calc-head h3 {
+			margin: 0;
+			font-size: 16px;
+		}
+
+		.calc-display {
+			background: var(--surface-2);
+			border: 1px solid var(--border);
+			border-radius: 14px;
+			padding: 16px;
+			text-align: right;
+			font-size: 28px;
+			font-weight: 700;
+			min-height: 64px;
+			overflow-x: auto;
+			white-space: nowrap;
+		}
+
+		.calc-grid {
+			display: grid;
+			grid-template-columns: repeat(4, 1fr);
+			gap: 8px;
+			margin-top: 12px;
+		}
+
+		.calc-key {
+			padding: 16px 0;
+			background: var(--surface-2);
+			border: 1px solid var(--border);
+			border-radius: 12px;
+			color: var(--text);
+			font-size: 18px;
+			font-weight: 600;
+			cursor: pointer;
+			transition: background .12s, transform .08s;
+		}
+
+		.calc-key:active {
+			transform: scale(.96);
+			background: var(--surface-3);
+		}
+
+		.calc-key.op {
+			color: var(--primary);
+		}
+
+		.calc-key.eq {
+			background: var(--primary-strong);
+			color: #fff;
+			border-color: var(--primary-strong);
+		}
+
+		.calc-key.clear {
+			color: var(--wrong);
+		}
+
+		input[type=file] {
+			display: none;
+		}
+
+		.toast {
+			position: fixed;
+			bottom: calc(24px + var(--safe-bottom));
+			left: 50%;
+			transform: translateX(-50%) translateY(20px);
+			background: var(--surface-3);
+			color: var(--text);
+			padding: 12px 18px;
+			border-radius: 12px;
+			font-size: 14px;
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity .25s, transform .25s;
+			z-index: 80;
+			border: 1px solid var(--border);
+			max-width: 90%;
+		}
+
+		.toast.show {
+			opacity: 1;
+			transform: translateX(-50%) translateY(0);
+		}
+	</style>
+</head>
+
+<body>
+	<div class="app">
+		<div class="topbar">
+			<div class="icon-btn" id="menuBtn" title="Menü">☰</div>
+			<div class="accuracy-wrap">
+				<div class="accuracy" id="accuracy" style="--pct:0"><span id="accuracyLabel">–</span></div>
+				<div class="accuracy-meta">
+					<span class="label">Fragen</span>
+					<span class="count" id="questionCount">0</span>
+				</div>
+			</div>
+			<div class="icon-btn" id="calcToggle" title="Taschenrechner">🧮</div>
+
+			<div class="menu" id="menu">
+				<button onclick="document.getElementById('fileInput').click()">📂 JSON laden</button>
+				<button class="danger" id="resetBtn" onclick="resetProgress()" disabled>🗑 Fortschritt zurücksetzen</button>
+			</div>
+		</div>
+
+		<div class="progress-row">
+			<span id="sessionInfo">Session: 0 beantwortet</span>
+			<span>Trefferquote dieser Session</span>
+		</div>
+
+		<div class="card" id="card">
+			<div id="content"></div>
+		</div>
+
+		<input type="file" id="fileInput" accept=".json,application/json">
+	</div>
+
+	<div class="calc-overlay" id="calcOverlay">
+		<div class="calc">
+			<div class="calc-head">
+				<h3>Taschenrechner</h3>
+				<div class="icon-btn" onclick="toggleCalc(false)">✕</div>
+			</div>
+			<div class="calc-display" id="calcDisplay">0</div>
+			<div class="calc-grid" id="calcGrid"></div>
+		</div>
+	</div>
+
+	<div class="toast" id="toast"></div>
+
+	<script>
+		/* ============================================================
+			 Storage (IndexedDB mit localStorage-Fallback)
+			 ============================================================ */
+		const DB_NAME = "lernapp", STORE = "kv", DB_VERSION = 1;
+		let dbPromise = null;
+
+		function openDB() {
+			if (dbPromise) return dbPromise;
+			dbPromise = new Promise((resolve, reject) => {
+				if (!("indexedDB" in window)) return resolve(null);
+				const req = indexedDB.open(DB_NAME, DB_VERSION);
+				req.onupgradeneeded = () => {req.result.createObjectStore(STORE);};
+				req.onsuccess = () => resolve(req.result);
+				req.onerror = () => resolve(null);
+			});
+			return dbPromise;
+		}
+
+		async function storeGet(key) {
+			const db = await openDB();
+			if (!db) {try {return JSON.parse(localStorage.getItem(key));} catch (e) {return null;} }
+			return new Promise(res => {
+				const tx = db.transaction(STORE, "readonly");
+				const req = tx.objectStore(STORE).get(key);
+				req.onsuccess = () => res(req.result ?? null);
+				req.onerror = () => res(null);
+			});
+		}
+		async function storeSet(key, value) {
+			const db = await openDB();
+			if (!db) {try {localStorage.setItem(key, JSON.stringify(value));} catch (e) { } return;}
+			return new Promise(res => {
+				const tx = db.transaction(STORE, "readwrite");
+				tx.objectStore(STORE).put(value, key);
+				tx.oncomplete = () => res();
+				tx.onerror = () => res();
+			});
+		}
+		async function storeClear() {
+			const db = await openDB();
+			if (!db) {localStorage.removeItem("lernapp_progress"); localStorage.removeItem("lernapp_catalog"); return;}
+			return new Promise(res => {
+				const tx = db.transaction(STORE, "readwrite");
+				tx.objectStore(STORE).clear();
+				tx.oncomplete = () => res();
+				tx.onerror = () => res();
+			});
+		}
+
+		/* ============================================================
+			 State
+			 ============================================================ */
+		let catalog = null;
+		let current = null;
+		let selected = new Set();
+		let answered = false;
+		let sessionTotal = 0, sessionCorrect = 0;
+		let progress = {};
+
+		/* ============================================================
+			 Formel-Parser (sicher, keine eval-Fremdzugriffe)
+			 ============================================================ */
+		function evalExpr(expr, vars) {
+			let s = expr.replace(/\s+/g, "");
+			for (const k in vars) {s = s.replaceAll(k, "(" + vars[k] + ")");}
+			if (!/^[0-9+\-*/().%]+$/.test(s)) throw new Error("Ungültige Formel");
+			return Function("return (" + s + ");")();
+		}
+		function resolveVars(def) {
+			const v = {}; if (!def) return v;
+			for (const k in def) {const {min, max} = def[k]; v[k] = Math.floor(Math.random() * (max - min + 1)) + min;}
+			return v;
+		}
+		function renderTpl(tpl, vars) {
+			if (!tpl) return "";
+			return tpl.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => (k in vars) ? vars[k] : "{{" + k + "}}");
+		}
+
+		/* ============================================================
+			 Validierung
+			 ============================================================ */
+		function validateCatalog(data) {
+			const errors = [];
+			if (!data || typeof data !== "object") errors.push("Datei ist kein JSON-Objekt.");
+			if (!Array.isArray(data.questions)) errors.push("'questions' fehlt oder ist kein Array.");
+			if (errors.length) return errors;
+
+			const ids = new Set();
+			data.questions.forEach((q, qi) => {
+				const prefix = `Frage ${qi + 1}`;
+				if (!q.id) errors.push(`${prefix}: 'id' fehlt.`);
+				else if (ids.has(q.id)) errors.push(`${prefix}: doppelte id "${q.id}".`);
+				else ids.add(q.id);
+				if (!["single", "multiple"].includes(q.type)) errors.push(`${prefix}: 'type' muss 'single' oder 'multiple' sein.`);
+				if (!q.text || typeof q.text !== "string") errors.push(`${prefix}: 'text' fehlt.`);
+				if (!Array.isArray(q.answers) || q.answers.length < 2) errors.push(`${prefix}: mind. 2 Antworten erforderlich.`);
+
+				const placeholders = new Set();
+				const tplScan = (str) => {
+					const m = str.match(/\{\{\s*(\w+)\s*\}\}/g) || [];
+					m.forEach(p => placeholders.add(p.replace(/[{}]/g, "").trim()));
+				};
+				if (typeof q.text === "string") tplScan(q.text);
+
+				(q.answers || []).forEach((a, ai) => {
+					const ap = `${prefix}, Antwort ${ai + 1}`;
+					if (typeof a.text !== "string" || !a.text) errors.push(`${ap}: 'text' fehlt.`);
+					else tplScan(a.text);
+					if (typeof a.correct !== "boolean") errors.push(`${ap}: 'correct' muss true/false sein.`);
+					if (a.formula) {
+						if (!/^[0-9a-zA-Z_+\-*/%.() ]+$/.test(a.formula)) errors.push(`${ap}: 'formula' enthält ungültige Zeichen.`);
+						// Variablen in Formula prüfen
+						const used = a.formula.match(/[a-zA-Z_]\w*/g) || [];
+						used.forEach(v => {
+							if (!q.vars || !(v in q.vars)) errors.push(`${ap}: Formel-Variable "${v}" nicht in 'vars' definiert.`);
+						});
+					}
+				});
+
+				// Platzhalter müssen in vars definiert sein
+				placeholders.forEach(p => {
+					if (!q.vars || !(p in q.vars)) errors.push(`${prefix}: Platzhalter "{{${p}}}" nicht in 'vars' definiert.`);
+				});
+
+				// Anzahl richtiger Antworten prüfen
+				const correctCount = (q.answers || []).filter(a => a.correct).length;
+				if (q.type === "single" && correctCount !== 1) errors.push(`${prefix}: Single Choice braucht genau 1 richtige Antwort (hat ${correctCount}).`);
+				if (q.type === "multiple" && correctCount < 2) errors.push(`${prefix}: Multiple Choice braucht mind. 2 richtige Antworten (hat ${correctCount}).`);
+			});
+
+			return errors;
+		}
+
+		/* ============================================================
+			 Auswahl
+			 ============================================================ */
+		function pickWeighted() {
+			const qs = catalog.questions;
+			const w = qs.map(q => {
+				const p = progress[q.id] || {right: 0, wrong: 0};
+				return Math.max(1 / (1 + p.right * 0.7) + p.wrong * 0.5, 0.1);
+			});
+			const total = w.reduce((a, b) => a + b, 0);
+			let r = Math.random() * total;
+			for (let i = 0; i < qs.length; i++) {r -= w[i]; if (r <= 0) return qs[i];}
+			return qs[qs.length - 1];
+		}
+		function shuffle(a) {a = a.slice(); for (let i = a.length - 1; i > 0; i--) {const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]];} return a;}
+
+		/* ============================================================
+			 Frage laden & rendern
+			 ============================================================ */
+		function nextQuestion() {
+			if (!catalog?.questions?.length) {renderEmpty(); return;}
+			const q = pickWeighted();
+			const vars = resolveVars(q.vars);
+			let answers = q.answers.map(a => ({text: renderTpl(a.text, vars), correct: !!a.correct, formula: a.formula || null}));
+			answers = answers.map(a => {
+				if (a.formula) {try {a.text += " = " + evalExpr(a.formula, vars);} catch (e) { } }
+				return a;
+			});
+			answers = shuffle(answers);
+			current = {...q, answers, resolvedVars: vars};
+			selected.clear(); answered = false;
+			render();
+		}
+
+		function renderEmpty() {
+			document.getElementById("content").innerHTML = `
+    <div class="empty">
+      <div class="icon">📂</div>
+      <h2>Kein Fragekatalog geladen</h2>
+      <p>Importiere eine JSON-Datei, um mit dem Lernen zu beginnen.</p>
+      <button class="btn primary" style="margin-top:6px;max-width:220px;" onclick="document.getElementById('fileInput').click()">JSON laden</button>
+    </div>`;
+			document.getElementById("resetBtn").disabled = true;
+			document.getElementById("questionCount").textContent = "0";
+		}
+
+		function render() {
+			const q = current;
+			document.getElementById("content").innerHTML = `
+    <span class="badge">${q.type === "multiple" ? "Multiple Choice" : "Single Choice"}</span>
+    <p class="qtext">${renderTpl(q.text, q.resolvedVars)}</p>
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="actions">
+      <button class="btn primary" id="checkBtn" style="display:none;">Antwort prüfen</button>
+      <button class="btn next hidden" id="nextBtn">Nächste Frage →</button>
+    </div>`;
+
+			const answersEl = document.getElementById("answers");
+			q.answers.forEach((a, i) => {
+				const btn = document.createElement("button");
+				btn.className = "answer " + q.type;
+				btn.innerHTML = `<span class="marker"></span><span>${a.text}</span>`;
+				btn.onclick = () => onAnswerClick(i, btn);
+				answersEl.appendChild(btn);
+			});
+
+			const checkBtn = document.getElementById("checkBtn");
+			if (q.type === "multiple") {
+				checkBtn.style.display = "block";
+				checkBtn.disabled = true;
+				checkBtn.onclick = checkAnswer;
+			}
+
+			document.getElementById("resetBtn").disabled = false;
+			document.getElementById("sessionInfo").textContent = `Session: ${sessionTotal} beantwortet`;
+			document.getElementById("questionCount").textContent = catalog.questions.length;
+		}
+
+		function onAnswerClick(i, btn) {
+			if (answered) return;
+			const q = current;
+			if (q.type === "single") {
+				selected.clear(); selected.add(i);
+				btn.classList.add("selected");
+				checkAnswer();
+			} else {
+				if (selected.has(i)) {selected.delete(i); btn.classList.remove("selected");}
+				else {selected.add(i); btn.classList.add("selected");}
+				document.getElementById("checkBtn").disabled = selected.size === 0;
+			}
+		}
+
+		async function checkAnswer() {
+			if (answered || selected.size === 0) return;
+			answered = true;
+
+			const btns = [...document.querySelectorAll(".answer")];
+			let allCorrect = true;
+
+			current.answers.forEach((a, i) => {
+				const btn = btns[i];
+				btn.classList.add("disabled");
+				const wasSelected = selected.has(i);
+				if (a.correct) {btn.classList.add("correct"); if (!wasSelected) allCorrect = false;}
+				else if (wasSelected) {btn.classList.add("wrong"); allCorrect = false;}
+			});
+
+			sessionTotal++;
+			if (allCorrect) sessionCorrect++;
+			progress[current.id] = progress[current.id] || {right: 0, wrong: 0};
+			if (allCorrect) progress[current.id].right++; else progress[current.id].wrong++;
+			await storeSet("lernapp_progress", progress);
+			updateAccuracy();
+
+			const fb = document.getElementById("feedback");
+			fb.className = "feedback show " + (allCorrect ? "ok" : "nope");
+			fb.textContent = allCorrect ? "✓ Richtig!" : "✕ Leider falsch – die richtige Antwort ist grün markiert.";
+
+			document.getElementById("checkBtn").style.display = "none";
+			const nextBtn = document.getElementById("nextBtn");
+			nextBtn.classList.remove("hidden");
+			nextBtn.onclick = () => nextQuestion();
+
+			document.getElementById("sessionInfo").textContent = `Session: ${sessionTotal} beantwortet`;
+		}
+
+		function updateAccuracy() {
+			const el = document.getElementById("accuracy");
+			const label = document.getElementById("accuracyLabel");
+			if (sessionTotal === 0) {el.style.setProperty("--pct", 0); label.textContent = "–"; return;}
+			const pct = Math.round((sessionCorrect / sessionTotal) * 100);
+			el.style.setProperty("--pct", pct);
+			label.textContent = pct + "%";
+		}
+
+		/* ============================================================
+			 Menü / Reset / Calculator
+			 ============================================================ */
+		const menu = document.getElementById("menu");
+		document.getElementById("menuBtn").onclick = e => {e.stopPropagation(); menu.classList.toggle("open");};
+		document.addEventListener("click", e => {if (!menu.contains(e.target) && e.target.id !== "menuBtn") closeMenu();});
+		function closeMenu() {menu.classList.remove("open");}
+
+		async function resetProgress() {
+			if (!catalog) return;
+			progress = {}; sessionTotal = 0; sessionCorrect = 0;
+			await storeSet("lernapp_progress", {});
+			updateAccuracy(); closeMenu(); toast("Fortschritt zurückgesetzt"); nextQuestion();
+		}
+
+		function toggleCalc(open) {
+			const ov = document.getElementById("calcOverlay");
+			if (open === undefined) open = !ov.classList.contains("open");
+			ov.classList.toggle("open", open);
+		}
+		document.getElementById("calcToggle").onclick = () => toggleCalc();
+
+		(function buildCalc() {
+			const keys = ["C", "(", ")", "/", "7", "8", "9", "*", "4", "5", "6", "-", "1", "2", "3", "+", "0", ".", "⌫", "="];
+			const grid = document.getElementById("calcGrid");
+			const display = document.getElementById("calcDisplay");
+			let expr = "";
+			const refresh = () => display.textContent = expr || "0";
+			keys.forEach(k => {
+				const b = document.createElement("button");
+				b.className = "calc-key";
+				if ("+-*/".includes(k)) b.classList.add("op");
+				if (k === "=") b.classList.add("eq");
+				if (k === "C" || k === "⌫") b.classList.add("clear");
+				b.textContent = k;
+				b.onclick = () => {
+					if (k === "C") expr = "";
+					else if (k === "⌫") expr = expr.slice(0, -1);
+					else if (k === "=") {
+						try {expr = String(Function("return (" + expr + ");")());}
+						catch (e) {expr = "Fehler"; setTimeout(() => {expr = ""; refresh();}, 900);}
+					} else expr += k;
+					refresh();
+				};
+				grid.appendChild(b);
+			});
+			refresh();
+		})();
+
+		/* ============================================================
+			 Toast
+			 ============================================================ */
+		let toastTimer;
+		function toast(msg) {
+			const t = document.getElementById("toast");
+			t.textContent = msg; t.classList.add("show");
+			clearTimeout(toastTimer);
+			toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+		}
+
+		/* ============================================================
+			 JSON Import
+			 ============================================================ */
+		document.getElementById("fileInput").addEventListener("change", e => {
+			const file = e.target.files[0]; if (!file) return;
+			const reader = new FileReader();
+			reader.onload = async ev => {
+				try {
+					const data = JSON.parse(ev.target.result);
+					const errs = validateCatalog(data);
+					if (errs.length) {
+						toast("Ungültiger Katalog: " + errs[0] + (errs.length > 1 ? ` (+${errs.length - 1} weitere)` : ""), 5000);
+						console.warn("Validierungsfehler:", errs);
+						return;
+					}
+					catalog = data;
+					progress = {}; sessionTotal = 0; sessionCorrect = 0;
+					await storeSet("lernapp_catalog", catalog);
+					await storeSet("lernapp_progress", {});
+					updateAccuracy(); closeMenu();
+					toast(`Katalog geladen (${data.questions.length} Fragen)`);
+					nextQuestion();
+				} catch (err) {toast("Fehler: " + err.message, 4000);}
+			};
+			reader.readAsText(file);
+			e.target.value = "";
+		});
+
+		/* ============================================================
+			 Init
+			 ============================================================ */
+		(async function init() {
+			progress = (await storeGet("lernapp_progress")) || {};
+			catalog = (await storeGet("lernapp_catalog")) || null;
+			updateAccuracy();
+			if (catalog?.questions?.length) {
+				document.getElementById("questionCount").textContent = catalog.questions.length;
+				nextQuestion();
+			} else {
+				renderEmpty();
+			}
+			if ("serviceWorker" in navigator) {
+				navigator.serviceWorker.register("sw.js").catch(() => { });
+			}
+		})();
+	</script>
+</body>
+
+</html>
